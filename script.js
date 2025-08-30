@@ -4,35 +4,32 @@ const addTaskBtn = document.getElementById("addTaskBtn");
 const taskList = document.getElementById("taskList");
 const warning = document.getElementById("warning");
 
+// Global array to store tasks
+let tasks = [];
+
 // Load tasks from localStorage on page load
 document.addEventListener("DOMContentLoaded", loadTasks);
 
 /**
- * Save current tasks to localStorage
+ * Save tasks array to localStorage
  */
 function saveTasks() {
-  const tasks = [];
-  taskList.querySelectorAll("li").forEach((li) => {
-    tasks.push({
-      text: li.querySelector("span").textContent,
-      completed: li.classList.contains("completed"),
-    });
-  });
   localStorage.setItem("tasks", JSON.stringify(tasks));
 }
 
 /**
- * Load tasks from localStorage
+ * Load tasks from localStorage and render them
  */
 function loadTasks() {
-  const storedTasks = JSON.parse(localStorage.getItem("tasks")) || [];
-  storedTasks.forEach((task) => {
+  tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+  taskList.innerHTML = ""; // clear before re-render
+  tasks.forEach((task) => {
     createTaskElement(task.text, task.completed);
   });
 }
 
 /**
- * Create a new task element
+ * Create a new task element in the DOM
  * @param {string} taskText - The text of the task
  * @param {boolean} completed - Whether the task is completed or not
  */
@@ -62,7 +59,7 @@ function createTaskElement(taskText, completed = false) {
 }
 
 /**
- * Add a new task to the list
+ * Add a new task to the array + DOM + localStorage
  */
 function addTask() {
   const taskText = taskInput.value.trim();
@@ -74,8 +71,17 @@ function addTask() {
     return;
   }
 
+  // Add to array
+  const newTask = { text: taskText, completed: false };
+  tasks.push(newTask);
+
+  // Add to DOM
   createTaskElement(taskText);
+
+  // Save to localStorage
   saveTasks();
+
+  // Clear input
   taskInput.value = "";
 }
 
@@ -89,20 +95,32 @@ taskInput.addEventListener("keydown", (e) => {
 
 // Event Delegation for marking complete & deleting
 taskList.addEventListener("click", (e) => {
+  const li = e.target.parentElement;
+  const taskText = li.querySelector("span").textContent;
+
   if (e.target.tagName === "INPUT" && e.target.type === "checkbox") {
-    e.target.parentElement.classList.toggle("completed");
+    li.classList.toggle("completed");
+
+    // Update in tasks array
+    const task = tasks.find((t) => t.text === taskText);
+    if (task) task.completed = e.target.checked;
+
     saveTasks();
   }
 
   if (e.target.classList.contains("delete")) {
-    const li = e.target.parentElement;
     li.classList.add("fade-out");
 
-    // Wait for animation to finish before removing
     li.addEventListener(
       "transitionend",
       () => {
+        // Remove from array
+        tasks = tasks.filter((t) => t.text !== taskText);
+
+        // Remove from DOM
         li.remove();
+
+        // Save updated array
         saveTasks();
       },
       { once: true }
